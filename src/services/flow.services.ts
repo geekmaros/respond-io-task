@@ -8,14 +8,14 @@ const CORS_PROXY = `https://corsproxy.io/?${encodeURIComponent(FLOW_ENDPOINT)}`
 
 let flowCache: FlowApiNode[] = []
 
-export const fetchFlow = async (): Promise<FlowApiNode> => {
+export const fetchFlow = async (): Promise<FlowApiNode[]> => {
   const response = await fetch(CORS_PROXY)
 
   if (!response.ok) {
     toast.error('Failed to fetch flow payload')
     throw new Error('Failed to fetch flow payload')
   }
-  const data: FlowApiNode = await response.json()
+  const data: FlowApiNode[] = await response.json()
   return data
 }
 

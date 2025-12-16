@@ -6,14 +6,25 @@ import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/controls/dist/style.css'
+import type { Node, Edge } from '@vue-flow/core'
+import BaseNode from '@/components/nodes/BaseNode.vue'
+
+defineProps<{
+  nodes: Node[]
+  edges: Edge[]
+}>()
 </script>
 
 <template>
-  <div class="h-screen w-full">
-    <VueFlow>
+  <div class="h-[90vh] w-full">
+    <VueFlow :nodes="nodes" :edges="edges" fit-view>
       <Background pattern-color="#aaa" :gap="8" />
       <Controls />
       <MiniMap />
+
+      <template #node-base="baseNodeProps">
+        <BaseNode v-bind="baseNodeProps" :data="baseNodeProps.data" />
+      </template>
     </VueFlow>
   </div>
 </template>
