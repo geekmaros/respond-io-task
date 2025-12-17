@@ -10,6 +10,7 @@ import type { Node, Edge, NodeMouseEvent } from '@vue-flow/core'
 import BaseNode from '@/components/nodes/BaseNode.vue'
 import { useFlowStore } from '@/stores/flow.ts'
 import { useRouter } from 'vue-router'
+import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 
 defineProps<{
   nodes: Node[]
@@ -20,6 +21,9 @@ const flowStore = useFlowStore()
 const router = useRouter()
 
 const handleNodeClick = ({ node }: NodeMouseEvent) => {
+  if (node.data?.nodeType === NODE_TYPES.CONNECTOR || node.data?.nodeType === NODE_TYPES.TRIGGER)
+    return
+
   const id = String(node.id)
   flowStore.openNode(id)
   flowStore.toggleNodeSlideOverOpen(true)
