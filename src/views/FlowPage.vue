@@ -2,10 +2,18 @@
 import FlowCanvas from '@/components/canvas/FlowCanvas.vue'
 import { useFlowQuery, useCreateNodeMutation } from '@/composables/useFlowQuery.ts'
 import { toast } from 'vue-sonner'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { mapToVueFlow } from '@/features/flow/flow.mapper.ts'
+import { useFlowStore } from '@/stores/flow.ts'
+import { useRouter } from 'vue-router'
 
+const props = defineProps<{
+  nodeId?: string
+}>()
 const { data: flowData, isPending } = useFlowQuery()
+
+const flowStore = useFlowStore()
+const router = useRouter()
 
 if (isPending.value) {
   console.log('Loading flow data...')
@@ -23,6 +31,37 @@ const flow = computed(() => {
 
   return mapToVueFlow(flowData.value)
 })
+
+const activeNode = computed(() => {
+  if (!flowStore.activeNodeId || !flow.value.nodes) return null
+  return flow.value.nodes.find((node) => String(node.id) === flowStore.activeNodeId) ?? null
+})
+
+const handleCloseSlideOver = (value: boolean) => {
+  flowStore.toggleNodeSlideOverOpen(value)
+
+  if (!value) {
+    flowStore.closeNode()
+    router.push({ name: 'flow' })
+  }
+}
+
+// we watch for changes int he URL parameter `nodeId` to open the slide over
+watch(
+  () => props.nodeId,
+  (newId) => {
+    if (newId) {
+      flowStore.openNode(newId)
+      flowStore.toggleNodeSlideOverOpen(true)
+    } else {
+      flowStore.closeNode()
+      flowStore.toggleNodeSlideOverOpen(false)
+    }
+  },
+  { immediate: true },
+)
+
+console.log('Active Node:', activeNode.value)
 </script>
 
 <template>
@@ -32,7 +71,12 @@ const flow = computed(() => {
     <UButton v-if="isPending">Looading</UButton>
     <UButton v-else>DONE</UButton>
 
-    <USlideover>
+    <USlideover
+      title="Node Details"
+      description="Modify Node  Details here"
+      v-model:open="flowStore.nodeSlideOverOpen"
+      @update:open="handleCloseSlideOver"
+    >
       <UButton label="Open" color="neutral" variant="subtle" />
 
       <template #content> </template>

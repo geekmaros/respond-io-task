@@ -6,18 +6,30 @@ import { Controls } from '@vue-flow/controls'
 import { MiniMap } from '@vue-flow/minimap'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/controls/dist/style.css'
-import type { Node, Edge } from '@vue-flow/core'
+import type { Node, Edge, NodeMouseEvent } from '@vue-flow/core'
 import BaseNode from '@/components/nodes/BaseNode.vue'
+import { useFlowStore } from '@/stores/flow.ts'
+import { useRouter } from 'vue-router'
 
 defineProps<{
   nodes: Node[]
   edges: Edge[]
 }>()
+
+const flowStore = useFlowStore()
+const router = useRouter()
+
+const handleNodeClick = ({ node }: NodeMouseEvent) => {
+  const id = String(node.id)
+  flowStore.openNode(id)
+  flowStore.toggleNodeSlideOverOpen(true)
+  router.push({ name: 'flow-node', params: { nodeId: id } })
+}
 </script>
 
 <template>
   <div class="h-[90vh] w-full">
-    <VueFlow :nodes="nodes" :edges="edges" fit-view>
+    <VueFlow :nodes="nodes" :edges="edges" fit-view @node-click="handleNodeClick">
       <Background pattern-color="#aaa" :gap="8" />
       <Controls />
       <MiniMap />
