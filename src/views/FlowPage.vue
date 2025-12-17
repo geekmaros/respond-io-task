@@ -2,12 +2,13 @@
 import FlowCanvas from '@/components/canvas/FlowCanvas.vue'
 import { useFlowQuery, useCreateNodeMutation } from '@/composables/useFlowQuery.ts'
 import { toast } from 'vue-sonner'
-import { computed, watch } from 'vue'
+import { type Component, computed, watch } from 'vue'
 import { mapToVueFlow } from '@/features/flow/flow.mapper.ts'
 import { useFlowStore } from '@/stores/flow.ts'
 import { useRouter } from 'vue-router'
-import { TONE_COLORS } from '@/features/flow/edgeSemantics.ts'
+import { type EdgeRole, TONE_COLORS } from '@/features/flow/edgeSemantics.ts'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
+import SendMessageNodeEditor from '@/components/editors/SendMessageNodeEditor.vue'
 
 const props = defineProps<{
   nodeId?: string
@@ -33,10 +34,6 @@ const flow = computed(() => {
 
   return mapToVueFlow(flowData.value)
 })
-const iconColor = computed(() => {
-  if (!props.tone) return undefined
-  return TONE_COLORS[props.tone]
-})
 
 const activeNode = computed(() => {
   if (!flowStore.activeNodeId || !flow.value.nodes) return null
@@ -50,8 +47,13 @@ const activeNodeConfig = computed(() => {
 })
 
 const activeNodeToneColor = computed(() => {
-  const tone = activeNode.value?.data?.tone
+  const tone = activeNode.value?.data?.tone as EdgeRole | undefined
   return tone ? TONE_COLORS[tone] : undefined
+})
+
+const selectedRawNode = computed(() => {
+  if (!flowStore.activeNodeId || !flowData.value) return null
+  return flowData.value.find((node) => String(node.id) === flowStore.activeNodeId) ?? null
 })
 
 const handleCloseSlideOver = (value: boolean) => {
@@ -78,6 +80,10 @@ watch(
   { immediate: true },
 )
 
+const nodeComponentMap: Record<string, Component | undefined> = {
+  sendMessage: SendMessageNodeEditor,
+}
+
 console.log('Active Node:', activeNode.value)
 </script>
 
@@ -96,7 +102,6 @@ console.log('Active Node:', activeNode.value)
     >
       <template #header>
         <UIcon
-          v-if="activeNodeConfig?.icon"
           :name="activeNodeConfig?.icon"
           class="size-5"
           :style="{ color: activeNodeToneColor }"
@@ -106,7 +111,15 @@ console.log('Active Node:', activeNode.value)
         </h2>
       </template>
 
-      <template #content> </template>
+      <template #body>
+        {{ selectedRawNode?.type }}
+        <component
+          v-if="selectedRawNode && nodeComponentMap[selectedRawNode.type]"
+          :is="nodeComponentMap[selectedRawNode.type]"
+          :node="selectedRawNode"
+        />
+        <p v-else class="text-sm text-slate-500">This node has no editable settings.</p>
+      </template>
     </USlideover>
   </section>
 </template>
