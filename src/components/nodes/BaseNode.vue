@@ -3,6 +3,7 @@ import { Handle, Position } from '@vue-flow/core'
 import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 import NodeCard from '@/components/nodes/NodeCard.vue'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
+import { humanizeCamelCase } from '@/utils/string.ts'
 
 const props = defineProps<{
   data: {
@@ -39,7 +40,7 @@ const isDateTimeConnectorNode = type === NODE_TYPES.CONNECTOR
     <div class="content space-y-1">
       <NodeCard v-if="!isDateTimeConnectorNode" :tone="tone" :title="label" :icon="config?.icon">
         <template v-if="isTriggerNode">
-          {{ raw.data?.type }}
+          {{ humanizeCamelCase(raw.data?.type) }}
         </template>
 
         <template v-else-if="isSendMessageNode">
