@@ -1,6 +1,6 @@
 import type { FlowApiNode } from '@/types/flow.types'
 
-export type EdgeRole = 'entry' | 'decision' | 'continuation'
+export type EdgeRole = 'entry' | 'decision' | 'continuation' | 'comment'
 
 export const getEdgeRole = (source: FlowApiNode, target: FlowApiNode): EdgeRole => {
   if (source.type === 'trigger') {
@@ -11,12 +11,17 @@ export const getEdgeRole = (source: FlowApiNode, target: FlowApiNode): EdgeRole 
     return 'decision'
   }
 
+  if (source.type === 'dateTimeConnector' && target.type === 'sendMessage') {
+    return 'decision'
+  }
+
   return 'continuation'
 }
 export const TONE_COLORS: Record<EdgeRole, string> = {
-  entry: '#ec4899', // pink
-  decision: '#f97316', // orange
-  continuation: '#22c55e', // green
+  entry: '#ec4899',
+  decision: '#f97316',
+  continuation: '#22c55e',
+  comment: '#5660da',
 }
 
 export const EDGE_STYLES: Record<EdgeRole, { stroke: string; strokeWidth: number }> = {
@@ -38,5 +43,6 @@ export const getNodeTone = (node: FlowApiNode): EdgeRole => {
   if (node.type === 'trigger') return 'entry'
   if (node.type === 'dateTime') return 'decision'
   if (node.type === 'dateTimeConnector') return 'continuation'
+  if (node.type === 'addComment') return 'comment'
   return 'continuation'
 }

@@ -22,6 +22,7 @@ declare module 'vue' {
     NodeCard: typeof import('./src/components/nodes/NodeCard.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SendMessageNodeEditor: typeof import('./src/components/editors/sendMessageNodeEditor.vue')['default']
     TheWelcome: typeof import('./src/components/TheWelcome.vue')['default']
     UApp: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
     UButton: typeof import('./node_modules/@nuxt/ui/dist/runtime/components/Button.vue')['default']

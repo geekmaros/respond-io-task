@@ -6,6 +6,8 @@ import { computed, watch } from 'vue'
 import { mapToVueFlow } from '@/features/flow/flow.mapper.ts'
 import { useFlowStore } from '@/stores/flow.ts'
 import { useRouter } from 'vue-router'
+import { TONE_COLORS } from '@/features/flow/edgeSemantics.ts'
+import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
 
 const props = defineProps<{
   nodeId?: string
@@ -31,10 +33,25 @@ const flow = computed(() => {
 
   return mapToVueFlow(flowData.value)
 })
+const iconColor = computed(() => {
+  if (!props.tone) return undefined
+  return TONE_COLORS[props.tone]
+})
 
 const activeNode = computed(() => {
   if (!flowStore.activeNodeId || !flow.value.nodes) return null
   return flow.value.nodes.find((node) => String(node.id) === flowStore.activeNodeId) ?? null
+})
+
+const activeNodeConfig = computed(() => {
+  if (!activeNode.value) return null
+  const nodeType = activeNode.value.data?.nodeType
+  return nodeType ? (NODE_CONFIG[nodeType] ?? null) : null
+})
+
+const activeNodeToneColor = computed(() => {
+  const tone = activeNode.value?.data?.tone
+  return tone ? TONE_COLORS[tone] : undefined
 })
 
 const handleCloseSlideOver = (value: boolean) => {
@@ -77,7 +94,17 @@ console.log('Active Node:', activeNode.value)
       v-model:open="flowStore.nodeSlideOverOpen"
       @update:open="handleCloseSlideOver"
     >
-      <UButton label="Open" color="neutral" variant="subtle" />
+      <template #header>
+        <UIcon
+          v-if="activeNodeConfig?.icon"
+          :name="activeNodeConfig?.icon"
+          class="size-5"
+          :style="{ color: activeNodeToneColor }"
+        ></UIcon>
+        <h2 class="text-lg font-bold text-slate-800">
+          {{ activeNode ? activeNode.data.label : 'No Node Selected' }}
+        </h2>
+      </template>
 
       <template #content> </template>
     </USlideover>
