@@ -156,6 +156,8 @@ const handleCloseSlideOver = (value: boolean) => {
     <UButton v-if="isPending">Looading</UButton>
     <UButton v-else>DONE</UButton>
 
+    {{ flowData }}
+
     <USlideover
       title="Node Details"
       description="Modify Node  Details here"

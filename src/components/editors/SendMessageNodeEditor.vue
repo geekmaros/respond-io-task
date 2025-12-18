@@ -77,7 +77,7 @@ const emitChange = () => {
     attachments: attachments.value.map((attachment) => ({
       id: attachment.id,
       name: attachment.name,
-      url: attachment.url ?? attachment.previewUrl,
+      url: attachment.previewUrl ?? attachment.url,
       type: attachment.type,
       size: attachment.size,
     })),
@@ -191,7 +191,13 @@ watch(
     <section>
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold text-slate-800">Message Content</h3>
-        <UButton size="xs" variant="soft" color="primary" @click="addMessage">
+        <UButton
+          icon="lucide:square-plus"
+          size="xs"
+          variant="soft"
+          color="primary"
+          @click="addMessage"
+        >
           Add Message
         </UButton>
       </div>

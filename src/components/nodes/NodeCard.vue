@@ -5,7 +5,7 @@ import { TONE_COLORS } from '@/features/flow/edgeSemantics'
 const props = defineProps<{
   title: string | undefined
   icon?: string
-  tone?: 'entry' | 'decision' | 'continuation'
+  tone?: 'entry' | 'decision' | 'continuation' | 'comment'
 }>()
 
 const iconColor = computed(() => {
