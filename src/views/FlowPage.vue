@@ -19,11 +19,7 @@ const props = defineProps<{
   nodeId?: string
 }>()
 const { data: flowData, isPending } = useFlowQuery()
-// const updateNodeMutation = useUpdateNodeMutation()
-// const deleteNodeMutation = useDeleteNodeMutation()
-
 const { mutateAsync: updateNode, isPending: isUpdatePending } = useUpdateNodeMutation()
-
 const { mutateAsync: deleteNode, isPending: isDeletePending } = useDeleteNodeMutation()
 
 const flowStore = useFlowStore()
@@ -69,15 +65,6 @@ const selectedRawNode = computed(() => {
 
 const pendingNodeChanges = ref<Partial<FlowApiNode['data']> | null>(null)
 
-const handleCloseSlideOver = (value: boolean) => {
-  flowStore.toggleNodeSlideOverOpen(value)
-
-  if (!value) {
-    flowStore.closeNode()
-    router.push({ name: 'flow' })
-  }
-}
-
 // we watch for changes int he URL parameter `nodeId` to open the slide over
 watch(
   () => props.nodeId,
@@ -85,9 +72,11 @@ watch(
     if (newId) {
       flowStore.openNode(newId)
       flowStore.toggleNodeSlideOverOpen(true)
+      pendingNodeChanges.value = null
     } else {
       flowStore.closeNode()
       flowStore.toggleNodeSlideOverOpen(false)
+      pendingNodeChanges.value = null
     }
   },
   { immediate: true },
@@ -111,15 +100,27 @@ const handleDeleteNode = async () => {
 }
 
 const handleSaveNode = async () => {
-  if (!selectedRawNode.value || !pendingNodeChanges.value) {
+  if (!selectedRawNode.value) {
     handleCloseSlideOver(false)
     return
+  }
+
+  if (!pendingNodeChanges.value) {
+    handleCloseSlideOver(false)
+    return
+  }
+
+  const nextData = {
+    ...(selectedRawNode.value.data ?? {}),
+    ...pendingNodeChanges.value,
   }
 
   try {
     await updateNode({
       id: String(selectedRawNode.value.id),
-      data: pendingNodeChanges.value,
+      data: {
+        data: nextData,
+      },
     })
     toast.success('Node updated')
     pendingNodeChanges.value = null
@@ -130,27 +131,22 @@ const handleSaveNode = async () => {
   }
 }
 
-const handleMessageUpdate = (messages: string[]) => {
+const applyNodeChange = (partialData: Partial<FlowApiNode['data']>) => {
   pendingNodeChanges.value = {
     ...(pendingNodeChanges.value ?? {}),
-    data: {
-      ...(pendingNodeChanges.value?.data ?? selectedRawNode.value?.data ?? {}),
-      payload: messages.map((text, index) => ({ id: `msg-${index}`, text })),
-    },
+    ...partialData,
   }
 }
 
-const handleAttachmentsUpdate = (attachments: unknown[]) => {
-  pendingNodeChanges.value = {
-    ...(pendingNodeChanges.value ?? {}),
-    data: {
-      ...(pendingNodeChanges.value?.data ?? selectedRawNode.value?.data ?? {}),
-      attachments,
-    },
+const handleCloseSlideOver = (value: boolean) => {
+  flowStore.toggleNodeSlideOverOpen(value)
+
+  if (!value) {
+    flowStore.closeNode()
+    pendingNodeChanges.value = null
+    router.push({ name: 'flow' })
   }
 }
-
-console.log('Active Node:', activeNode.value)
 </script>
 
 <template>
@@ -178,13 +174,11 @@ console.log('Active Node:', activeNode.value)
       </template>
 
       <template #body>
-        {{ selectedRawNode?.type }}
         <component
           v-if="selectedRawNode && nodeComponentMap[selectedRawNode.type]"
           :is="nodeComponentMap[selectedRawNode.type]"
           :node="selectedRawNode"
-          @update:messages="handleMessageUpdate"
-          @update:attachments="handleAttachmentsUpdate"
+          @change="applyNodeChange"
         />
         <p v-else class="text-sm text-slate-500">This node has no editable settings.</p>
       </template>
