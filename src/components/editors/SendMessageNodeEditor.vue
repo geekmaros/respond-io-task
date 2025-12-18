@@ -142,17 +142,31 @@ const isImageAttachment = (attachment: AttachmentField) => {
   return /\.(png|jpe?g|gif|webp|svg)$/i.test(source)
 }
 
-const handleFileSelect = (files: File[]) => {
+const fileToDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+
+const handleFileSelect = async (files: File[]) => {
   if (!files.length) return
 
-  const nextAttachments = files.map((file) => ({
-    id: createId('att'),
-    name: file.name,
-    file,
-    type: file.type,
-    size: file.size,
-    previewUrl: URL.createObjectURL(file),
-  }))
+  const nextAttachments = await Promise.all(
+    files.map(async (file) => {
+      const dataUrl = await fileToDataUrl(file)
+      return {
+        id: createId('att'),
+        name: file.name,
+        file,
+        type: file.type,
+        size: file.size,
+        previewUrl: dataUrl,
+        url: dataUrl,
+      }
+    }),
+  )
 
   attachments.value = [...attachments.value, ...nextAttachments]
   emitChange()
@@ -204,11 +218,11 @@ watch(
 
 watch(
   uploadFiles,
-  (value) => {
+  async (value) => {
     if (!value) return
     const files = Array.isArray(value) ? value : [value]
     if (!files.length) return
-    handleFileSelect(files)
+    await handleFileSelect(files)
     uploadFiles.value = null
   },
   { deep: true },
