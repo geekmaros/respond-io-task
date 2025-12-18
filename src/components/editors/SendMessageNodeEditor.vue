@@ -302,9 +302,9 @@ watch(
 
       <div
         v-if="!hasAttachments"
-        class="mt-3 rounded-md border border-dashed p-4 text-sm text-slate-500"
+        class="mt-3 rounded-md border border-warning-500 p-4 text-sm text-slate-500"
       >
-        No attachments yet. Drop files here or use the upload button.
+        No attachments yet. Drop files in the drop zone above.
       </div>
 
       <div v-else class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -313,15 +313,17 @@ watch(
           :key="attachment.id"
           class="relative overflow-hidden rounded-lg border border-slate-200"
         >
-          <UButton
-            icon="i-heroicons-x-mark"
-            size="2xs"
-            color="error"
-            variant="soft"
-            class="absolute right-0 top-0 cursor-pointer"
-            aria-label="Remove attachment"
-            @click="removeAttachment(attachment.id)"
-          />
+          <UTooltip text="Remove attachment" placement="top">
+            <UButton
+              icon="i-heroicons-x-mark"
+              size="2xs"
+              color="error"
+              variant="soft"
+              class="absolute right-0 top-0 cursor-pointer"
+              aria-label="Remove attachment"
+              @click="removeAttachment(attachment.id)"
+            />
+          </UTooltip>
 
           <div class="h-32 w-full bg-slate-100">
             <img
