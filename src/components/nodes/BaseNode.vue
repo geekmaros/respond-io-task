@@ -4,7 +4,7 @@ import { Handle, Position } from '@vue-flow/core'
 import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 import NodeCard from '@/components/nodes/NodeCard.vue'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
-import { humanizeCamelCase } from '@/utils/string.ts'
+import { humanizeCamelCase, truncate } from '@/utils/string.ts'
 
 const props = defineProps<{
   data: {
@@ -42,21 +42,26 @@ const isDateTimeConnectorNode = computed(() => type.value === NODE_TYPES.CONNECT
     <div class="content space-y-1">
       <NodeCard v-if="!isDateTimeConnectorNode" :tone="tone" :title="label" :icon="config?.icon">
         <template v-if="isTriggerNode">
-          {{ humanizeCamelCase(raw.data?.type) }}
+          {{ truncate(humanizeCamelCase(raw.data?.type)) }}
         </template>
 
         <template v-else-if="isSendMessageNode">
-          {{ raw?.data?.payload?.[0]?.text ?? 'Message' }}
+          <div>
+            <span class="block"> message:</span>
+            <span class="italic"> {{ truncate(raw?.data?.payload?.[0]?.text ?? 'Message') }}</span>
+          </div>
         </template>
 
-        <template v-else-if="isBusinessHoursNode"> Check working time </template>
+        <template v-else-if="isBusinessHoursNode">
+          {{ truncate(`Business Hours: ${raw?.data?.timezone}`) }}
+        </template>
 
         <template v-else-if="isAddCommentNode">
-          {{ raw?.data?.comment }}
+          {{ truncate(raw?.data?.comment) }}
         </template>
       </NodeCard>
 
-      <!-- Success / Failure connector -->
+      <!-- Successss / Failure connector -->
       <template v-else-if="isDateTimeConnectorNode">
         <span
           class="inline-block rounded-full px-2 py-1 text-xs text-blue-500 font-semibold bg-blue-200"
