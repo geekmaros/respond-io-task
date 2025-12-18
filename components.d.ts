@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AddCommentNodeEditor: typeof import('./src/components/editors/addCommentNodeEditor.vue')['default']
     BaseNode: typeof import('./src/components/nodes/BaseNode.vue')['default']
     FlowCanvas: typeof import('./src/components/canvas/FlowCanvas.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
