@@ -1,19 +1,30 @@
 <script setup lang="ts">
 import FlowCanvas from '@/components/canvas/FlowCanvas.vue'
-import { useFlowQuery, useCreateNodeMutation } from '@/composables/useFlowQuery.ts'
+import {
+  useFlowQuery,
+  useUpdateNodeMutation,
+  useDeleteNodeMutation,
+} from '@/composables/useFlowQuery.ts'
 import { toast } from 'vue-sonner'
-import { type Component, computed, watch } from 'vue'
+import { type Component, computed, watch, ref } from 'vue'
 import { mapToVueFlow } from '@/features/flow/flow.mapper.ts'
 import { useFlowStore } from '@/stores/flow.ts'
 import { useRouter } from 'vue-router'
 import { type EdgeRole, TONE_COLORS } from '@/features/flow/edgeSemantics.ts'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
 import SendMessageNodeEditor from '@/components/editors/SendMessageNodeEditor.vue'
+import type { FlowApiNode } from '@/types/flow.types.ts'
 
 const props = defineProps<{
   nodeId?: string
 }>()
 const { data: flowData, isPending } = useFlowQuery()
+// const updateNodeMutation = useUpdateNodeMutation()
+// const deleteNodeMutation = useDeleteNodeMutation()
+
+const { mutateAsync: updateNode, isPending: isUpdatePending } = useUpdateNodeMutation()
+
+const { mutateAsync: deleteNode, isPending: isDeletePending } = useDeleteNodeMutation()
 
 const flowStore = useFlowStore()
 const router = useRouter()
@@ -56,6 +67,8 @@ const selectedRawNode = computed(() => {
   return flowData.value.find((node) => String(node.id) === flowStore.activeNodeId) ?? null
 })
 
+const pendingNodeChanges = ref<Partial<FlowApiNode['data']> | null>(null)
+
 const handleCloseSlideOver = (value: boolean) => {
   flowStore.toggleNodeSlideOverOpen(value)
 
@@ -82,6 +95,59 @@ watch(
 
 const nodeComponentMap: Record<string, Component | undefined> = {
   sendMessage: SendMessageNodeEditor,
+}
+
+const handleDeleteNode = async () => {
+  if (!selectedRawNode.value) return
+  try {
+    await deleteNode(String(selectedRawNode.value.id))
+    toast.success('Node deleted')
+    pendingNodeChanges.value = null
+    handleCloseSlideOver(false)
+  } catch (error) {
+    console.error(error)
+    toast.error('Failed to delete node')
+  }
+}
+
+const handleSaveNode = async () => {
+  if (!selectedRawNode.value || !pendingNodeChanges.value) {
+    handleCloseSlideOver(false)
+    return
+  }
+
+  try {
+    await updateNode({
+      id: String(selectedRawNode.value.id),
+      data: pendingNodeChanges.value,
+    })
+    toast.success('Node updated')
+    pendingNodeChanges.value = null
+    handleCloseSlideOver(false)
+  } catch (error) {
+    console.error(error)
+    toast.error('Failed to update node')
+  }
+}
+
+const handleMessageUpdate = (messages: string[]) => {
+  pendingNodeChanges.value = {
+    ...(pendingNodeChanges.value ?? {}),
+    data: {
+      ...(pendingNodeChanges.value?.data ?? selectedRawNode.value?.data ?? {}),
+      payload: messages.map((text, index) => ({ id: `msg-${index}`, text })),
+    },
+  }
+}
+
+const handleAttachmentsUpdate = (attachments: unknown[]) => {
+  pendingNodeChanges.value = {
+    ...(pendingNodeChanges.value ?? {}),
+    data: {
+      ...(pendingNodeChanges.value?.data ?? selectedRawNode.value?.data ?? {}),
+      attachments,
+    },
+  }
 }
 
 console.log('Active Node:', activeNode.value)
@@ -117,8 +183,35 @@ console.log('Active Node:', activeNode.value)
           v-if="selectedRawNode && nodeComponentMap[selectedRawNode.type]"
           :is="nodeComponentMap[selectedRawNode.type]"
           :node="selectedRawNode"
+          @update:messages="handleMessageUpdate"
+          @update:attachments="handleAttachmentsUpdate"
         />
         <p v-else class="text-sm text-slate-500">This node has no editable settings.</p>
+      </template>
+
+      <template #footer>
+        <div class="flex items-center justify-between">
+          <UButton
+            color="rose"
+            variant="ghost"
+            @click="handleDeleteNode"
+            :disabled="isDeletePending"
+          >
+            Delete Node
+          </UButton>
+          <div class="space-x-2">
+            <UButton
+              variant="ghost"
+              @click="handleCloseSlideOver(false)"
+              :disabled="isDeletePending"
+            >
+              Cancel
+            </UButton>
+            <UButton color="primary" @click="handleSaveNode" :disabled="isUpdatePending">
+              Save
+            </UButton>
+          </div>
+        </div>
       </template>
     </USlideover>
   </section>
