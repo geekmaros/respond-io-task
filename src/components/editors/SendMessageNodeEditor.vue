@@ -24,6 +24,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'change', payload: Partial<FlowApiNode['data']>): void
+  (e: 'validation', status: { invalid: boolean }): void
 }>()
 
 const messageSchema = z
@@ -172,6 +173,17 @@ const updateMessage = (messageId: string, value: string) => {
 }
 
 const hasAttachments = computed(() => attachments.value.length > 0)
+const hasErrors = computed(
+  () => Object.keys(messageErrors.value).length > 0 || messages.value.length === 0,
+)
+
+watch(
+  hasErrors,
+  (value) => {
+    emit('validation', { invalid: value })
+  },
+  { immediate: true },
+)
 
 watch(
   uploadFiles,

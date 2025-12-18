@@ -86,6 +86,8 @@ const nodeComponentMap: Record<string, Component | undefined> = {
   sendMessage: SendMessageNodeEditor,
 }
 
+const nodeValidationState = ref<Record<string, boolean>>({})
+
 const handleDeleteNode = async () => {
   if (!selectedRawNode.value) return
   try {
@@ -105,7 +107,7 @@ const handleSaveNode = async () => {
     return
   }
 
-  if (!pendingNodeChanges.value) {
+  if (!pendingNodeChanges.value || nodeValidationState.value[selectedRawNode.value.id]) {
     handleCloseSlideOver(false)
     return
   }
@@ -181,6 +183,7 @@ const handleCloseSlideOver = (value: boolean) => {
           :is="nodeComponentMap[selectedRawNode.type]"
           :node="selectedRawNode"
           @change="applyNodeChange"
+          @validation="(state) => (nodeValidationState[selectedRawNode.id] = state.invalid)"
         />
         <p v-else class="text-sm text-slate-500">This node has no editable settings.</p>
       </template>
@@ -204,7 +207,11 @@ const handleCloseSlideOver = (value: boolean) => {
             >
               Cancel
             </UButton>
-            <UButton color="primary" @click="handleSaveNode" :disabled="isUpdatePending">
+            <UButton
+              color="primary"
+              @click="handleSaveNode"
+              :disabled="isUpdatePending || nodeValidationState[selectedRawNode?.id ?? '']"
+            >
               Update
             </UButton>
           </div>
