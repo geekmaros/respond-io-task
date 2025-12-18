@@ -171,12 +171,6 @@ const handleCloseSlideOver = (value: boolean) => {
   }
 }
 
-const isModalOpen = ref(false)
-
-const handleToggleModal = () => {
-  isModalOpen.value = !isModalOpen.value
-}
-
 const resetCreateForm = () => {
   createForm.value = {
     title: '',
@@ -185,13 +179,55 @@ const resetCreateForm = () => {
   }
 }
 
+const buildNodeData = (): FlowApiNode['data'] => {
+  if (createForm.value.type === NODE_TYPES.SEND_MESSAGE) {
+    return {
+      payload: [
+        {
+          type: 'text',
+          text: createForm.value.description || 'New message content',
+        },
+      ],
+    }
+  }
+
+  if (createForm.value.type === NODE_TYPES.ADD_COMMENT) {
+    return {
+      comment: createForm.value.description || 'New comment',
+    }
+  }
+
+  return {
+    timezone: 'UTC',
+    schedule: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => ({
+      day,
+      start: '09:00',
+      end: '17:00',
+    })),
+  }
+}
+
 const handleCreateNode = async () => {
+  if (
+    !createForm.value.title.trim() ||
+    !createForm.value.description.trim() ||
+    !createForm.value.type
+  ) {
+    toast.error('All fields are  required')
+    return
+  }
+
+  const newNode: FlowApiNode = {
+    id: Math.random().toString(36).slice(2, 8),
+    name: createForm.value.title,
+    type: createForm.value.type,
+    parentId: null,
+    data: buildNodeData(),
+  }
+
   try {
-    await createNode({
-      title: createForm.value.title,
-      description: createForm.value.description,
-      type: createForm.value.type,
-    })
+    await createNode(newNode)
+    flowData.value = [...(flowData.value ?? []), newNode]
     toast.success('Node created')
     isCreateModalOpen.value = false
     resetCreateForm()
