@@ -349,6 +349,7 @@ const handleOpenCreateNode = () => {
             icon="lucide:trash-2"
             @click="handleDeleteNode"
             :disabled="isDeletePending"
+            :loading="isDeletePending"
           >
             Delete Node
           </UButton>
@@ -361,6 +362,7 @@ const handleOpenCreateNode = () => {
               Cancel
             </UButton>
             <UButton
+              :loading="isUpdatePending"
               color="primary"
               @click="handleSaveNode"
               :disabled="isUpdatePending || nodeValidationState[selectedRawNode?.id ?? '']"
@@ -404,6 +406,7 @@ const handleOpenCreateNode = () => {
 
           <div class="flex justify-end gap-3 pt-4">
             <UButton
+              color="warning"
               variant="ghost"
               @click="
                 () => {
@@ -415,7 +418,7 @@ const handleOpenCreateNode = () => {
               Cancel
             </UButton>
             <UButton color="primary" :loading="isCreatePending" @click="handleCreateNode">
-              Create
+              Add Node
             </UButton>
           </div>
         </div>
