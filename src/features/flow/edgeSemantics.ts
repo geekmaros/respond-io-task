@@ -24,7 +24,12 @@ export const TONE_COLORS: Record<EdgeRole, string> = {
   comment: '#5660da',
 }
 
-export const EDGE_STYLES: Record<EdgeRole, { stroke: string; strokeWidth: number }> = {
+type EdgeStyle = {
+  stroke: string
+  strokeWidth: number
+}
+
+export const EDGE_STYLES: Record<EdgeRole, EdgeStyle> = {
   entry: {
     stroke: TONE_COLORS.entry, // pink
     strokeWidth: 2,
@@ -35,6 +40,10 @@ export const EDGE_STYLES: Record<EdgeRole, { stroke: string; strokeWidth: number
   },
   continuation: {
     stroke: TONE_COLORS.continuation, // green
+    strokeWidth: 2,
+  },
+  comment: {
+    stroke: TONE_COLORS.comment, // green
     strokeWidth: 2,
   },
 }
