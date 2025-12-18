@@ -72,10 +72,10 @@ const hydrateAttachments = (node: FlowApiNode | undefined): AttachmentField[] =>
     ...rawAttachments.map((item, index) => ({
       id: item.id ?? createId(`att-${index}`),
       name: item.name ?? `Attachment ${index + 1}`,
-      url: item.url,
-      type: item.type,
+      url: item.url ?? item.attachment,
+      type: item.type ?? item.mimeType ?? 'image',
       size: item.size,
-      previewUrl: item.url,
+      previewUrl: item.url ?? item.attachment,
     })),
   ]
 }
@@ -297,9 +297,9 @@ watch(
           <UButton
             icon="i-heroicons-x-mark"
             size="2xs"
-            color="rose"
+            color="error"
             variant="soft"
-            class="absolute right-2 top-2"
+            class="absolute right-0 top-0 cursor-pointer"
             aria-label="Remove attachment"
             @click="removeAttachment(attachment.id)"
           />
