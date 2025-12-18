@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Handle, Position } from '@vue-flow/core'
 import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 import NodeCard from '@/components/nodes/NodeCard.vue'
@@ -14,21 +15,22 @@ const props = defineProps<{
   }
 }>()
 
-const type = props.data.nodeType
-const config = NODE_CONFIG[type]
-const raw = props.data.raw
-const label = props.data.label
-const tone = props?.data?.tone
-const connectorType = raw?.data?.connectorType
+const type = computed(() => props.data.nodeType)
+const config = computed(() => NODE_CONFIG[type.value])
+const raw = computed(() => props.data.raw ?? {})
+const label = computed(() => props.data.label)
+const tone = computed(() => props.data.tone)
 
-const hasTarget = type !== 'trigger'
-const hasSource = type !== 'businessHours' && type !== 'addComment'
+const hasTarget = computed(() => type.value !== NODE_TYPES.TRIGGER)
+const hasSource = computed(
+  () => type.value !== NODE_TYPES.DATE_TIME && type.value !== NODE_TYPES.ADD_COMMENT,
+)
 
-const isTriggerNode = type === NODE_TYPES.TRIGGER
-const isSendMessageNode = type === NODE_TYPES.SEND_MESSAGE
-const isBusinessHoursNode = type === NODE_TYPES.DATE_TIME
-const isAddCommentNode = type === NODE_TYPES.ADD_COMMENT
-const isDateTimeConnectorNode = type === NODE_TYPES.CONNECTOR
+const isTriggerNode = computed(() => type.value === NODE_TYPES.TRIGGER)
+const isSendMessageNode = computed(() => type.value === NODE_TYPES.SEND_MESSAGE)
+const isBusinessHoursNode = computed(() => type.value === NODE_TYPES.DATE_TIME)
+const isAddCommentNode = computed(() => type.value === NODE_TYPES.ADD_COMMENT)
+const isDateTimeConnectorNode = computed(() => type.value === NODE_TYPES.CONNECTOR)
 </script>
 
 <template>
