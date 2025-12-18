@@ -20,6 +20,7 @@ const config = computed(() => NODE_CONFIG[type.value])
 const raw = computed(() => props.data.raw ?? {})
 const label = computed(() => props.data.label)
 const tone = computed(() => props.data.tone)
+const description = computed(() => raw.value?.data?.description)
 
 const hasTarget = computed(() => type.value !== NODE_TYPES.TRIGGER)
 const hasSource = computed(

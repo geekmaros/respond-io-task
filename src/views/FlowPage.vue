@@ -40,6 +40,10 @@ const flow = computed(() => {
 
   return mapToVueFlow(flowData.value)
 })
+const metaForm = ref({
+  title: '',
+  description: '',
+})
 
 const activeNode = computed(() => {
   if (!flowStore.activeNodeId || !flow.value.nodes) return null
@@ -76,6 +80,18 @@ watch(
       flowStore.closeNode()
       flowStore.toggleNodeSlideOverOpen(false)
       pendingNodeChanges.value = null
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  selectedRawNode,
+  (node) => {
+    if (!node) return
+    metaForm.value = {
+      title: node.name ?? '',
+      description: node.data?.description ?? '',
     }
   },
   { immediate: true },
@@ -122,29 +138,56 @@ const handleDeleteNode = async () => {
   }
 }
 
+// const handleSaveNode = async () => {
+//   if (!selectedRawNode.value) {
+//     handleCloseSlideOver(false)
+//     return
+//   }
+//
+//   if (!pendingNodeChanges.value || nodeValidationState.value[selectedRawNode.value.id]) {
+//     handleCloseSlideOver(false)
+//     return
+//   }
+//
+//   const nextData = {
+//     ...(selectedRawNode.value.data ?? {}),
+//     ...pendingNodeChanges.value,
+//   }
+//
+//   try {
+//     await updateNode({
+//       id: String(selectedRawNode.value.id),
+//       data: {
+//         data: nextData,
+//       },
+//     })
+//     toast.success('Node updated')
+//     pendingNodeChanges.value = null
+//     handleCloseSlideOver(false)
+//   } catch (error) {
+//     console.error(error)
+//     toast.error('Failed to update node')
+//   }
+// }
+
 const handleSaveNode = async () => {
-  if (!selectedRawNode.value) {
-    handleCloseSlideOver(false)
-    return
-  }
+  if (!selectedRawNode.value) return
 
-  if (!pendingNodeChanges.value || nodeValidationState.value[selectedRawNode.value.id]) {
-    handleCloseSlideOver(false)
-    return
-  }
-
-  const nextData = {
-    ...(selectedRawNode.value.data ?? {}),
-    ...pendingNodeChanges.value,
-  }
+  if (nodeValidationState.value[selectedRawNode.value.id]) return
 
   try {
     await updateNode({
       id: String(selectedRawNode.value.id),
       data: {
-        data: nextData,
+        name: metaForm.value.title,
+        data: {
+          ...(selectedRawNode.value.data ?? {}),
+          description: metaForm.value.description,
+          ...(pendingNodeChanges.value ?? {}),
+        },
       },
     })
+
     toast.success('Node updated')
     pendingNodeChanges.value = null
     handleCloseSlideOver(false)
@@ -257,17 +300,37 @@ const handleOpenCreateNode = () => {
       @update:open="handleCloseSlideOver"
     >
       <template #header>
-        <UIcon
-          :name="activeNodeConfig?.icon"
-          class="size-5"
-          :style="{ color: activeNodeToneColor }"
-        ></UIcon>
-        <h2 class="text-lg font-bold text-slate-800">
-          {{ activeNode ? activeNode.data.label : 'No Node Selected' }}
-        </h2>
+        <div>
+          <div class="flex items-center gap-2">
+            <UIcon
+              :name="activeNodeConfig?.icon"
+              class="size-5"
+              :style="{ color: activeNodeToneColor }"
+            ></UIcon>
+            <h2 class="text-lg font-bold text-slate-800">
+              {{ activeNode ? activeNode.data.label : 'No Node Selected' }}
+            </h2>
+          </div>
+          <span class="text-sm font-medium">{{
+            activeNode ? activeNode.data.raw.data.description : ''
+          }}</span>
+        </div>
       </template>
 
       <template #body>
+        <!--        Unifieed meta updater-->
+        <div class="mb-6 space-y-4 border-b border-slate-200 pb-6">
+          <div class="flex flex-col space-y-1">
+            <label class="text-sm font-medium text-slate-700">Title</label>
+            <UInput v-model="metaForm.title" placeholder="Node title" />
+          </div>
+
+          <div class="flex flex-col space-y-1">
+            <label class="text-sm font-medium text-slate-700">Description</label>
+            <UTextarea v-model="metaForm.description" rows="2" placeholder="Optional description" />
+          </div>
+        </div>
+
         <component
           v-if="selectedRawNode && nodeComponentMap[selectedRawNode.type]"
           :is="nodeComponentMap[selectedRawNode.type]"
