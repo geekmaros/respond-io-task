@@ -110,6 +110,7 @@ const createForm = ref({
   description: '',
   type: NODE_TYPES.SEND_MESSAGE,
 })
+const showDeleteConfirm = ref(false)
 
 const typeOptions = [
   { label: 'Send Message', value: NODE_TYPES.SEND_MESSAGE },
@@ -125,16 +126,24 @@ const handleValidationState = (nodeId: string | undefined, state: { invalid: boo
   }
 }
 
-const handleDeleteNode = async () => {
+const handleDeleteNode = () => {
+  if (!selectedRawNode.value) return
+  showDeleteConfirm.value = true
+}
+
+const handleConfirmDelete = async () => {
   if (!selectedRawNode.value) return
   try {
     await deleteNode(String(selectedRawNode.value.id))
     toast.success('Node deleted')
     pendingNodeChanges.value = null
+    flowData.value = flowData.value?.filter((node) => node.id !== selectedRawNode.value?.id)
     handleCloseSlideOver(false)
   } catch (error) {
     console.error(error)
     toast.error('Failed to delete node')
+  } finally {
+    showDeleteConfirm.value = false
   }
 }
 
@@ -377,6 +386,26 @@ const handleOpenCreateNode = () => {
         </div>
       </template>
     </USlideover>
+
+    <UModal
+      v-model:open="showDeleteConfirm"
+      title="Delete Node?"
+      description="This action cannot be undone."
+    >
+      <template #body>
+        <p class="text-sm text-slate-600">
+          Are you sure you want to delete
+          <strong>{{ selectedRawNode?.name ?? 'this node' }}</strong
+          >?
+        </p>
+        <div class="flex justify-end gap-3 pt-6">
+          <UButton variant="ghost" @click="showDeleteConfirm = false">Cancel</UButton>
+          <UButton color="error" :loading="isDeletePending" @click="handleConfirmDelete">
+            Delete
+          </UButton>
+        </div>
+      </template>
+    </UModal>
 
     <UModal
       title="Create Node"
