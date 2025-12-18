@@ -288,6 +288,11 @@ watch(
       <div class="space-y-3">
         <h3 class="text-base font-semibold text-slate-800">Attachments</h3>
         <UFileUpload
+          color="primary"
+          highlight
+          icon="i-lucide-image"
+          label="drop files here"
+          description="SVG, PNG, JPG or GIF (max. 2MB)"
           v-model="uploadFiles"
           class="w-full"
           multiple
