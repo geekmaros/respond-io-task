@@ -6,7 +6,6 @@ import {
   useDeleteNodeMutation,
   useCreateNodeMutation,
 } from '@/composables/useFlowQuery.ts'
-import { toast } from 'vue-sonner'
 import { type Component, computed, watch, ref } from 'vue'
 import { mapToVueFlow } from '@/features/flow/flow.mapper.ts'
 import { useFlowStore } from '@/stores/flow.ts'
@@ -18,6 +17,7 @@ import SendMessageNodeEditor from '@/components/editors/SendMessageNodeEditor.vu
 import AddCommentNodeEditor from '@/components/editors/AddCommentNodeEditor.vue'
 import BusinessHourNodeEditor from '@/components/editors/BusinessHourNodeEditor.vue'
 import type { FlowApiNode } from '@/types/flow.types.ts'
+import { useFlowHistory, type FlowHistoryAction } from '@/features/flow/useFlowHistory.ts'
 
 const props = defineProps<{
   nodeId?: string
@@ -29,6 +29,35 @@ const { mutateAsync: createNode, isPending: isCreatePending } = useCreateNodeMut
 
 const flowStore = useFlowStore()
 const router = useRouter()
+const toast = useToast()
+const {
+  recordDeleteAction,
+  recordUpdateAction,
+  popUndoAction,
+  popRedoAction,
+  pushUndoAction,
+  pushRedoAction,
+  canUndo,
+  canRedo,
+} = useFlowHistory()
+const historyBusy = ref(false)
+
+const showUndoToast = (title: string, description?: string) => {
+  toast.add({
+    title,
+    description: description ? `${description} · Tap undo to revert` : 'Tap undo to revert this change.',
+    color: 'primary',
+    actions: [
+      {
+        label: 'Undo',
+        variant: 'link',
+        onClick: () => {
+          handleUndo()
+        },
+      },
+    ],
+  })
+}
 
 const flow = computed(() => {
   if (!flowData.value) {
@@ -126,22 +155,32 @@ const handleValidationState = (nodeId: string | undefined, state: { invalid: boo
   }
 }
 
+const handleActiveNodeValidation = (state: { invalid: boolean }) => {
+  handleValidationState(selectedRawNode.value?.id, state)
+}
+
 const handleDeleteNode = () => {
   if (!selectedRawNode.value) return
   showDeleteConfirm.value = true
 }
 
 const handleConfirmDelete = async () => {
-  if (!selectedRawNode.value) return
+  if (!selectedRawNode.value || !flowData.value) return
+
+  const nodeToDelete = selectedRawNode.value
+  const nodeIndex =
+    flowData.value.findIndex((node) => String(node.id) === String(nodeToDelete.id)) ?? -1
+
   try {
-    await deleteNode(String(selectedRawNode.value.id))
-    toast.success('Node deleted')
+    await deleteNode(String(nodeToDelete.id))
     pendingNodeChanges.value = null
-    flowData.value = flowData.value?.filter((node) => node.id !== selectedRawNode.value?.id)
+    flowData.value = flowData.value.filter((node) => node.id !== nodeToDelete.id)
+    recordDeleteAction(nodeToDelete, nodeIndex < 0 ? flowData.value.length : nodeIndex)
+    showUndoToast('Node deleted', nodeToDelete.name)
     handleCloseSlideOver(false)
   } catch (error) {
     console.error(error)
-    toast.error('Failed to delete node')
+    toast.add({ title: 'Failed to delete node', color: 'error' })
   } finally {
     showDeleteConfirm.value = false
   }
@@ -180,12 +219,13 @@ const handleConfirmDelete = async () => {
 // }
 
 const handleSaveNode = async () => {
-  if (!selectedRawNode.value) return
-
+  if (!selectedRawNode.value || !flowData.value) return
   if (nodeValidationState.value[selectedRawNode.value.id]) return
 
+  const previousSnapshot: FlowApiNode = JSON.parse(JSON.stringify(selectedRawNode.value))
+
   try {
-    await updateNode({
+    const updatedNode = (await updateNode({
       id: String(selectedRawNode.value.id),
       data: {
         name: metaForm.value.title,
@@ -195,14 +235,19 @@ const handleSaveNode = async () => {
           ...(pendingNodeChanges.value ?? {}),
         },
       },
-    })
+    })) as FlowApiNode
 
-    toast.success('Node updated')
+    flowData.value = flowData.value.map((node) =>
+      String(node.id) === String(updatedNode.id) ? updatedNode : node,
+    )
+
+    recordUpdateAction(previousSnapshot, updatedNode)
+    showUndoToast('Node updated', updatedNode.name)
     pendingNodeChanges.value = null
     handleCloseSlideOver(false)
   } catch (error) {
     console.error(error)
-    toast.error('Failed to update node')
+    toast.add({ title: 'Failed to update node', color: 'error' })
   }
 }
 
@@ -265,7 +310,7 @@ const handleCreateNode = async () => {
     !createForm.value.description.trim() ||
     !createForm.value.type
   ) {
-    toast.error('All fields are  required')
+    toast.add({ title: 'All fields are required', color: 'error' })
     return
   }
 
@@ -280,17 +325,110 @@ const handleCreateNode = async () => {
   try {
     await createNode(newNode)
     flowData.value = [...(flowData.value ?? []), newNode]
-    toast.success('Node created')
+    toast.add({ title: 'Node created', color: 'success' })
     isCreateModalOpen.value = false
     resetCreateForm()
   } catch (error) {
     console.error(error)
-    toast.error('Failed to create node')
+    toast.add({ title: 'Failed to create node', color: 'error' })
   }
 }
 
 const handleOpenCreateNode = () => {
   isCreateModalOpen.value = true
+}
+
+const insertNodeAtIndex = (node: FlowApiNode, index: number) => {
+  const nodes = [...(flowData.value ?? [])]
+  const safeIndex = Math.max(0, Math.min(index, nodes.length))
+  nodes.splice(safeIndex, 0, node)
+  flowData.value = nodes
+}
+
+const removeNodeById = (nodeId: string) => {
+  if (!flowData.value) return
+  flowData.value = flowData.value.filter((node) => String(node.id) !== String(nodeId))
+}
+
+const replaceNodeSnapshot = (node: FlowApiNode) => {
+  const nodes = flowData.value ?? []
+  flowData.value = nodes.map((current) =>
+    String(current.id) === String(node.id) ? node : current,
+  )
+}
+
+const applyHistoryAction = async (action: FlowHistoryAction, direction: 'undo' | 'redo') => {
+  if (action.type === 'delete') {
+    if (direction === 'undo') {
+      await createNode(action.node)
+      insertNodeAtIndex(action.node, action.index)
+    } else {
+      await deleteNode(String(action.node.id))
+      removeNodeById(action.node.id)
+      if (flowStore.activeNodeId === String(action.node.id)) {
+        handleCloseSlideOver(false)
+      }
+    }
+    return
+  }
+
+  const snapshot = direction === 'undo' ? action.before : action.after
+  await updateNode({
+    id: String(snapshot.id),
+    data: {
+      name: snapshot.name,
+      data: snapshot.data,
+      parentId: snapshot.parentId,
+      type: snapshot.type,
+    },
+  })
+  replaceNodeSnapshot(snapshot)
+
+  if (flowStore.activeNodeId === String(snapshot.id)) {
+    metaForm.value = {
+      title: snapshot.name ?? '',
+      description: snapshot.data?.description ?? '',
+    }
+    pendingNodeChanges.value = null
+  }
+}
+
+const handleUndo = async () => {
+  if (historyBusy.value) return
+  const action = popUndoAction()
+  if (!action) return
+
+  historyBusy.value = true
+  try {
+    await applyHistoryAction(action, 'undo')
+    pushRedoAction(action)
+    toast.add({ title: 'Last action undone', color: 'success' })
+  } catch (error) {
+    console.error(error)
+    pushUndoAction(action)
+    toast.add({ title: 'Unable to undo action', color: 'error' })
+  } finally {
+    historyBusy.value = false
+  }
+}
+
+const handleRedo = async () => {
+  if (historyBusy.value) return
+  const action = popRedoAction()
+  if (!action) return
+
+  historyBusy.value = true
+  try {
+    await applyHistoryAction(action, 'redo')
+    pushUndoAction(action)
+    toast.add({ title: 'Action redone', color: 'success' })
+  } catch (error) {
+    console.error(error)
+    pushRedoAction(action)
+    toast.add({ title: 'Unable to redo action', color: 'error' })
+  } finally {
+    historyBusy.value = false
+  }
 }
 </script>
 
@@ -299,7 +437,12 @@ const handleOpenCreateNode = () => {
     <FlowCanvas
       :nodes="flow.nodes"
       :edges="flow.edges"
+      :can-undo="canUndo"
+      :can-redo="canRedo"
+      :history-busy="historyBusy"
       @triggerCreateNodeModal="handleOpenCreateNode"
+      @undo="handleUndo"
+      @redo="handleRedo"
     />
 
     <USlideover
@@ -349,7 +492,7 @@ const handleOpenCreateNode = () => {
           :is="nodeComponentMap[selectedRawNode.type]"
           :node="selectedRawNode"
           @change="applyNodeChange"
-          @validation="(state) => (nodeValidationState[selectedRawNode.id] = state.invalid)"
+          @validation="handleActiveNodeValidation"
         />
         <p v-else class="text-sm text-slate-500">This node has no editable settings.</p>
       </template>

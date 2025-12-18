@@ -14,13 +14,25 @@ import { useRouter } from 'vue-router'
 import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 import { useLayout } from '@/features/flow/useLayout'
 
-const props = defineProps<{
-  nodes: Node[]
-  edges: Edge[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    nodes: Node[]
+    edges: Edge[]
+    canUndo?: boolean
+    canRedo?: boolean
+    historyBusy?: boolean
+  }>(),
+  {
+    canUndo: false,
+    canRedo: false,
+    historyBusy: false,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'triggerCreateNodeModal'): void
+  (e: 'undo'): void
+  (e: 'redo'): void
 }>()
 
 const flowStore = useFlowStore()
@@ -87,21 +99,44 @@ const handleNodeClick = ({ node }: NodeMouseEvent) => {
       <Background pattern-color="#aaa" :gap="8" />
       <Controls />
       <MiniMap />
-      <Panel class="flex gap-2" position="top-right">
-        <UButton
-          color="info"
-          icon="ic:baseline-vertical-align-bottom"
-          size="xs"
-          @click="layoutGraph('TB')"
-          >Vertical</UButton
-        >
-        <UButton
-          color="info"
-          icon="mdi:format-horizontal-align-right"
-          size="xs"
-          @click="layoutGraph('LR')"
-          >Horizontal</UButton
-        >
+      <Panel class="flex flex-wrap gap-2" position="top-right">
+        <div class="flex gap-2">
+          <UButton
+            color="info"
+            icon="ic:baseline-vertical-align-bottom"
+            size="xs"
+            @click="layoutGraph('TB')"
+            >Vertical</UButton
+          >
+          <UButton
+            color="info"
+            icon="mdi:format-horizontal-align-right"
+            size="xs"
+            @click="layoutGraph('LR')"
+            >Horizontal</UButton
+          >
+        </div>
+
+        <div class="flex gap-2">
+          <UButton
+            color="primary"
+            icon="ic:round-undo"
+            size="xs"
+            variant="soft"
+            :disabled="props.historyBusy || !props.canUndo"
+            @click="emit('undo')"
+            >Undo</UButton
+          >
+          <UButton
+            color="primary"
+            icon="ic:round-redo"
+            size="xs"
+            variant="soft"
+            :disabled="props.historyBusy || !props.canRedo"
+            @click="emit('redo')"
+            >Redo</UButton
+          >
+        </div>
 
         <UButton
           @click="
