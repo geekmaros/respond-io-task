@@ -4,7 +4,6 @@ export type NodeVisualConfig = {
   title: string
   icon: string
   borderColor: string
-  iconColor: string
   tone?: 'default' | 'success' | 'danger'
 }
 
