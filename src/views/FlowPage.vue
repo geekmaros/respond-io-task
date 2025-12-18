@@ -374,22 +374,18 @@ const handleOpenCreateNode = () => {
 
     <UModal
       title="Create Node"
+      :overlay="false"
       description="add a title, description and select a type"
       v-model:open="isCreateModalOpen"
     >
       <template #body>
         <div class="space-y-4 p-4">
-          <header>
-            <h2 class="text-lg font-semibold text-slate-800">Create Node</h2>
-            <p class="text-sm text-slate-500">Provide the basic information for the new node.</p>
-          </header>
-
-          <div class="space-y-1">
+          <div class="flex flex-col space-y-1">
             <label class="text-sm font-medium text-slate-700" for="node-title">Title</label>
             <UInput id="node-title" v-model="createForm.title" placeholder="Enter title" />
           </div>
 
-          <div class="space-y-1">
+          <div class="flex flex-col space-y-1">
             <label class="text-sm font-medium text-slate-700" for="node-description"
               >Description</label
             >
@@ -401,7 +397,7 @@ const handleOpenCreateNode = () => {
             />
           </div>
 
-          <div class="space-y-1">
+          <div class="flex flex-col space-y-1">
             <label class="text-sm font-medium text-slate-700" for="node-type">Node Type</label>
             <USelect id="node-type" v-model="createForm.type" :items="typeOptions" />
           </div>
