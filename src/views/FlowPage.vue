@@ -14,6 +14,7 @@ import { type EdgeRole, TONE_COLORS } from '@/features/flow/edgeSemantics.ts'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
 import SendMessageNodeEditor from '@/components/editors/SendMessageNodeEditor.vue'
 import AddCommentNodeEditor from '@/components/editors/AddCommentNodeEditor.vue'
+import BusinessHourNodeEditor from '@/components/editors/BusinessHourNodeEditor.vue'
 import type { FlowApiNode } from '@/types/flow.types.ts'
 
 const props = defineProps<{
@@ -86,6 +87,7 @@ watch(
 const nodeComponentMap: Record<string, Component | undefined> = {
   sendMessage: SendMessageNodeEditor,
   addComment: AddCommentNodeEditor,
+  dateTime: BusinessHourNodeEditor,
 }
 
 const nodeValidationState = ref<Record<string, boolean>>({})
