@@ -87,9 +87,21 @@ const handleNodeClick = ({ node }: NodeMouseEvent) => {
       <Background pattern-color="#aaa" :gap="8" />
       <Controls />
       <MiniMap />
-      <Panel position="top-right">
-        <UButton size="xs" @click="layoutGraph('TB')">Vertical</UButton>
-        <UButton size="xs" @click="layoutGraph('LR')">Horizontal</UButton>
+      <Panel class="flex gap-2" position="top-right">
+        <UButton
+          color="info"
+          icon="ic:baseline-vertical-align-bottom"
+          size="xs"
+          @click="layoutGraph('TB')"
+          >Vertical</UButton
+        >
+        <UButton
+          color="info"
+          icon="mdi:format-horizontal-align-right"
+          size="xs"
+          @click="layoutGraph('LR')"
+          >Horizontal</UButton
+        >
 
         <UButton
           @click="
