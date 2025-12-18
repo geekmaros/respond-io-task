@@ -31,7 +31,9 @@ export const mapToVueFlow = (nodes: FlowApiNode[]) => {
     .filter((n) => normalizeParentId(n.parentId))
     .map((target) => {
       const sourceId = normalizeParentId(target.parentId)!
-      const source = nodeById.get(sourceId)!
+      const source = nodeById.get(sourceId)
+
+      if (!source) return null
 
       const role = getEdgeRole(source, target)
 
@@ -40,9 +42,7 @@ export const mapToVueFlow = (nodes: FlowApiNode[]) => {
         source: String(source.id),
         target: String(target.id),
         type: 'smoothstep',
-
         style: EDGE_STYLES[role],
-
         data: {
           role,
           canInsert: true,
@@ -50,6 +50,7 @@ export const mapToVueFlow = (nodes: FlowApiNode[]) => {
         },
       }
     })
+    .filter(Boolean) as Edge[]
 
   return { nodes: vueNodes, edges }
 }

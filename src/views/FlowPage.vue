@@ -327,7 +327,11 @@ const handleOpenCreateNode = () => {
 
           <div class="flex flex-col space-y-1">
             <label class="text-sm font-medium text-slate-700">Description</label>
-            <UTextarea v-model="metaForm.description" rows="2" placeholder="Optional description" />
+            <UTextarea
+              v-model="metaForm.description"
+              :rows="2"
+              placeholder="Optional description"
+            />
           </div>
         </div>
 
