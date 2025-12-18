@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VueFlow } from '@vue-flow/core'
+import { Panel, VueFlow } from '@vue-flow/core'
 import { Background } from '@vue-flow/background'
 import { Controls } from '@vue-flow/controls'
 
@@ -15,6 +15,10 @@ import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 defineProps<{
   nodes: Node[]
   edges: Edge[]
+}>()
+
+const emit = defineEmits<{
+  (e: 'triggerCreateNodeModal'): void
 }>()
 
 const flowStore = useFlowStore()
@@ -37,6 +41,16 @@ const handleNodeClick = ({ node }: NodeMouseEvent) => {
       <Background pattern-color="#aaa" :gap="8" />
       <Controls />
       <MiniMap />
+      <Panel position="top-right">
+        <UButton
+          @click="
+            () => {
+              emit('triggerCreateNodeModal')
+            }
+          "
+          >Create Node</UButton
+        >
+      </Panel>
 
       <template #node-base="baseNodeProps">
         <BaseNode v-bind="baseNodeProps" :data="baseNodeProps.data" />

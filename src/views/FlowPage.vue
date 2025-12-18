@@ -4,6 +4,7 @@ import {
   useFlowQuery,
   useUpdateNodeMutation,
   useDeleteNodeMutation,
+  useCreateNodeMutation,
 } from '@/composables/useFlowQuery.ts'
 import { toast } from 'vue-sonner'
 import { type Component, computed, watch, ref } from 'vue'
@@ -12,6 +13,7 @@ import { useFlowStore } from '@/stores/flow.ts'
 import { useRouter } from 'vue-router'
 import { type EdgeRole, TONE_COLORS } from '@/features/flow/edgeSemantics.ts'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
+import { NODE_TYPES } from '@/features/flow/nodeTypes.ts'
 import SendMessageNodeEditor from '@/components/editors/SendMessageNodeEditor.vue'
 import AddCommentNodeEditor from '@/components/editors/AddCommentNodeEditor.vue'
 import BusinessHourNodeEditor from '@/components/editors/BusinessHourNodeEditor.vue'
@@ -23,15 +25,10 @@ const props = defineProps<{
 const { data: flowData, isPending } = useFlowQuery()
 const { mutateAsync: updateNode, isPending: isUpdatePending } = useUpdateNodeMutation()
 const { mutateAsync: deleteNode, isPending: isDeletePending } = useDeleteNodeMutation()
+const { mutateAsync: createNode, isPending: isCreatePending } = useCreateNodeMutation()
 
 const flowStore = useFlowStore()
 const router = useRouter()
-
-if (isPending.value) {
-  console.log('Loading flow data...')
-} else {
-  console.log(flowData.value)
-}
 
 const flow = computed(() => {
   if (!flowData.value) {
@@ -91,6 +88,26 @@ const nodeComponentMap: Record<string, Component | undefined> = {
 }
 
 const nodeValidationState = ref<Record<string, boolean>>({})
+const isCreateModalOpen = ref(false)
+const createForm = ref({
+  title: '',
+  description: '',
+  type: NODE_TYPES.SEND_MESSAGE,
+})
+
+const typeOptions = [
+  { label: 'Send Message', value: NODE_TYPES.SEND_MESSAGE },
+  { label: 'Add Comment', value: NODE_TYPES.ADD_COMMENT },
+  { label: 'Business Hours', value: NODE_TYPES.DATE_TIME },
+]
+
+const handleValidationState = (nodeId: string | undefined, state: { invalid: boolean }) => {
+  if (!nodeId) return
+  nodeValidationState.value = {
+    ...nodeValidationState.value,
+    [nodeId]: state.invalid,
+  }
+}
 
 const handleDeleteNode = async () => {
   if (!selectedRawNode.value) return
@@ -153,16 +170,49 @@ const handleCloseSlideOver = (value: boolean) => {
     router.push({ name: 'flow' })
   }
 }
+
+const isModalOpen = ref(false)
+
+const handleToggleModal = () => {
+  isModalOpen.value = !isModalOpen.value
+}
+
+const resetCreateForm = () => {
+  createForm.value = {
+    title: '',
+    description: '',
+    type: NODE_TYPES.SEND_MESSAGE,
+  }
+}
+
+const handleCreateNode = async () => {
+  try {
+    await createNode({
+      title: createForm.value.title,
+      description: createForm.value.description,
+      type: createForm.value.type,
+    })
+    toast.success('Node created')
+    isCreateModalOpen.value = false
+    resetCreateForm()
+  } catch (error) {
+    console.error(error)
+    toast.error('Failed to create node')
+  }
+}
+
+const handleOpenCreateNode = () => {
+  isCreateModalOpen.value = true
+}
 </script>
 
 <template>
   <section class="h-screen w-full overflow-scroll">
-    <FlowCanvas :nodes="flow.nodes" :edges="flow.edges" />
-
-    <UButton v-if="isPending">Looading</UButton>
-    <UButton v-else>DONE</UButton>
-
-    {{ flowData }}
+    <FlowCanvas
+      :nodes="flow.nodes"
+      :edges="flow.edges"
+      @triggerCreateNodeModal="handleOpenCreateNode"
+    />
 
     <USlideover
       title="Node Details"
@@ -222,6 +272,60 @@ const handleCloseSlideOver = (value: boolean) => {
         </div>
       </template>
     </USlideover>
+
+    <UModal
+      title="Create Node"
+      description="add a title, description and select a type"
+      v-model:open="isCreateModalOpen"
+    >
+      <template #body>
+        <div class="space-y-4 p-4">
+          <header>
+            <h2 class="text-lg font-semibold text-slate-800">Create Node</h2>
+            <p class="text-sm text-slate-500">Provide the basic information for the new node.</p>
+          </header>
+
+          <div class="space-y-1">
+            <label class="text-sm font-medium text-slate-700" for="node-title">Title</label>
+            <UInput id="node-title" v-model="createForm.title" placeholder="Enter title" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-sm font-medium text-slate-700" for="node-description"
+              >Description</label
+            >
+            <UTextarea
+              id="node-description"
+              v-model="createForm.description"
+              placeholder="Optional description or initial content"
+              :rows="3"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-sm font-medium text-slate-700" for="node-type">Node Type</label>
+            <USelect id="node-type" v-model="createForm.type" :items="typeOptions" />
+          </div>
+
+          <div class="flex justify-end gap-3 pt-4">
+            <UButton
+              variant="ghost"
+              @click="
+                () => {
+                  isCreateModalOpen = false
+                  resetCreateForm()
+                }
+              "
+            >
+              Cancel
+            </UButton>
+            <UButton color="primary" :loading="isCreatePending" @click="handleCreateNode">
+              Create
+            </UButton>
+          </div>
+        </div></template
+      >
+    </UModal>
   </section>
 </template>
 
