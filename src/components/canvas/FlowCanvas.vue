@@ -82,7 +82,7 @@ const handleNodeClick = ({ node }: NodeMouseEvent) => {
       :edges="localEdges"
       fit-view
       @node-click="handleNodeClick"
-      @nodes-initialized="layoutGraph('LR')"
+      @nodes-initialized="layoutGraph('TB')"
     >
       <Background pattern-color="#aaa" :gap="8" />
       <Controls />
