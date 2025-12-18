@@ -42,7 +42,10 @@ export const mapToVueFlow = (nodes: FlowApiNode[]) => {
         source: String(source.id),
         target: String(target.id),
         type: 'smoothstep',
-        style: EDGE_STYLES[role],
+        style: {
+          ...EDGE_STYLES[role],
+          borderRadius: 8,
+        },
         data: {
           role,
           canInsert: true,

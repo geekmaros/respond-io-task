@@ -9,7 +9,7 @@ export const useLayout = () => {
     dagreGraph.setDefaultEdgeLabel(() => ({}))
 
     const isHorizontal = direction === 'LR'
-    dagreGraph.setGraph({ rankdir: direction })
+    dagreGraph.setGraph({ rankdir: direction, ranksep: 80, nodesep: 40, edgesep: 20 })
 
     nodes.forEach((node) => {
       const graphNode = findNode(node.id)
@@ -42,4 +42,3 @@ export const useLayout = () => {
 
   return { layout }
 }
-

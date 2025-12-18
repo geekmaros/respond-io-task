@@ -23,6 +23,7 @@ declare module 'vue' {
     IconSupport: typeof import('./src/components/icons/IconSupport.vue')['default']
     IconTooling: typeof import('./src/components/icons/IconTooling.vue')['default']
     NodeCard: typeof import('./src/components/nodes/NodeCard.vue')['default']
+    OrthogonalEdge: typeof import('./src/components/edges/OrthogonalEdge.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     SendMessageNodeEditor: typeof import('./src/components/editors/SendMessageNodeEditor.vue')['default']
