@@ -124,6 +124,7 @@ const handleNodeClick = ({ node }: NodeMouseEvent) => {
             size="xs"
             variant="soft"
             :disabled="props.historyBusy || !props.canUndo"
+            data-testid="undo-btn"
             @click="emit('undo')"
             >Undo</UButton
           >
@@ -133,6 +134,7 @@ const handleNodeClick = ({ node }: NodeMouseEvent) => {
             size="xs"
             variant="soft"
             :disabled="props.historyBusy || !props.canRedo"
+            data-testid="redo-btn"
             @click="emit('redo')"
             >Redo</UButton
           >
