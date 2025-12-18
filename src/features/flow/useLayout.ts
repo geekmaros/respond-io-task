@@ -1,6 +1,9 @@
 import dagre from '@dagrejs/dagre'
 import { Position, type Edge, type Node, useVueFlow } from '@vue-flow/core'
 
+const DEFAULT_NODE_WIDTH = 180
+const DEFAULT_NODE_HEIGHT = 60
+
 export const useLayout = () => {
   const { findNode } = useVueFlow()
 
@@ -14,8 +17,8 @@ export const useLayout = () => {
     nodes.forEach((node) => {
       const graphNode = findNode(node.id)
       dagreGraph.setNode(node.id, {
-        width: graphNode?.dimensions?.width || 180,
-        height: graphNode?.dimensions?.height || 60,
+        width: graphNode?.dimensions?.width ?? DEFAULT_NODE_WIDTH,
+        height: graphNode?.dimensions?.height ?? DEFAULT_NODE_HEIGHT,
       })
     })
 
@@ -27,14 +30,17 @@ export const useLayout = () => {
 
     return nodes.map((node) => {
       const nodeWithPosition = dagreGraph.node(node.id)
+      const graphNode = findNode(node.id)
+      const width = graphNode?.dimensions?.width ?? nodeWithPosition?.width ?? DEFAULT_NODE_WIDTH
+      const height = graphNode?.dimensions?.height ?? nodeWithPosition?.height ?? DEFAULT_NODE_HEIGHT
 
       return {
         ...node,
         targetPosition: isHorizontal ? Position.Left : Position.Top,
         sourcePosition: isHorizontal ? Position.Right : Position.Bottom,
         position: {
-          x: nodeWithPosition.x - (node.dimensions?.width ?? 180) / 2,
-          y: nodeWithPosition.y - (node.dimensions?.height ?? 60) / 2,
+          x: nodeWithPosition.x - width / 2,
+          y: nodeWithPosition.y - height / 2,
         },
       }
     })
