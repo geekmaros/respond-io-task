@@ -418,8 +418,8 @@ const handleOpenCreateNode = () => {
               Create
             </UButton>
           </div>
-        </div></template
-      >
+        </div>
+      </template>
     </UModal>
   </section>
 </template>
