@@ -43,24 +43,41 @@ const hydrateMessages = (node: FlowApiNode | undefined): MessageField[] => {
   const payload = node?.data?.payload
   if (!Array.isArray(payload)) return []
 
-  return payload.map((item, index) => ({
-    id: item.id ?? createId(`msg-${index}`),
-    text: typeof item.text === 'string' ? item.text : '',
-  }))
+  return payload
+    .filter((item) => !item.type || item.type === 'text')
+    .map((item, index) => ({
+      id: item.id ?? createId(`msg-${index}`),
+      text: typeof item.text === 'string' ? item.text : '',
+    }))
 }
 
 const hydrateAttachments = (node: FlowApiNode | undefined): AttachmentField[] => {
-  const rawAttachments = node?.data?.attachments
-  if (!Array.isArray(rawAttachments)) return []
+  const payload = node?.data?.payload ?? []
+  const rawAttachments = node?.data?.attachments ?? []
+  const inline = Array.isArray(payload)
+    ? payload
+        .filter((item) => item.type === 'attachment')
+        .map((item, index) => ({
+          id: item.id ?? createId(`inline-att-${index}`),
+          name: item.name ?? `Attachment ${index + 1}`,
+          url: item.attachment ?? item.url,
+          type: item.mimeType ?? item.type ?? 'image',
+          size: item.size,
+          previewUrl: item.attachment ?? item.url,
+        }))
+    : []
 
-  return rawAttachments.map((item, index) => ({
-    id: item.id ?? createId(`att-${index}`),
-    name: item.name ?? `Attachment ${index + 1}`,
-    url: item.url,
-    type: item.type,
-    size: item.size,
-    previewUrl: item.url,
-  }))
+  return [
+    ...inline,
+    ...rawAttachments.map((item, index) => ({
+      id: item.id ?? createId(`att-${index}`),
+      name: item.name ?? `Attachment ${index + 1}`,
+      url: item.url,
+      type: item.type,
+      size: item.size,
+      previewUrl: item.url,
+    })),
+  ]
 }
 
 const revokePreviewUrl = (attachment: AttachmentField) => {
@@ -119,8 +136,8 @@ onBeforeUnmount(() => {
 
 const isImageAttachment = (attachment: AttachmentField) => {
   const type = attachment.type?.toLowerCase()
-  if (type) return type.startsWith('image/')
-  const source = attachment.url ?? attachment.name
+  if (type && type.startsWith('image/')) return true
+  const source = (attachment.url ?? attachment.previewUrl ?? attachment.name)?.split('?')[0]
   if (!source) return false
   return /\.(png|jpe?g|gif|webp|svg)$/i.test(source)
 }
@@ -298,7 +315,6 @@ watch(
             <div v-else class="flex size-full items-center justify-center text-sm text-slate-500">
               {{ attachment.type ?? 'File' }}
             </div>
-            <span v-if="attachment.size">· {{ (attachment.size / 1024).toFixed(1) }} KB</span>
           </div>
 
           <div class="border-t border-slate-100 p-3">
