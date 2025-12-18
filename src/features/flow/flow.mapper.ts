@@ -28,11 +28,11 @@ export const mapToVueFlow = (nodes: FlowApiNode[]) => {
   const nodeById = new Map(nodes.map((n) => [String(n.id), n]))
 
   const edges: Edge[] = nodes
-    .filter((n) => normalizeParentId(n.parentId))
     .map((target) => {
-      const sourceId = normalizeParentId(target.parentId)!
-      const source = nodeById.get(sourceId)
+      const parentId = normalizeParentId(target.parentId)
+      if (!parentId) return null
 
+      const source = nodeById.get(parentId)
       if (!source) return null
 
       const role = getEdgeRole(source, target)

@@ -15,6 +15,7 @@ declare module 'vue' {
     BaseNode: typeof import('./src/components/nodes/BaseNode.vue')['default']
     BusinessHourNodeEditor: typeof import('./src/components/editors/BusinessHourNodeEditor.vue')['default']
     FlowCanvas: typeof import('./src/components/canvas/FlowCanvas.vue')['default']
+    FlowCanvasDuplicate: typeof import('./src/components/canvas/FlowCanvasDuplicate.vue')['default']
     HelloWorld: typeof import('./src/components/HelloWorld.vue')['default']
     IconCommunity: typeof import('./src/components/icons/IconCommunity.vue')['default']
     IconDocumentation: typeof import('./src/components/icons/IconDocumentation.vue')['default']

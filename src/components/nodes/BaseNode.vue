@@ -23,9 +23,7 @@ const tone = computed(() => props.data.tone)
 const description = computed(() => raw.value?.data?.description)
 
 const hasTarget = computed(() => type.value !== NODE_TYPES.TRIGGER)
-const hasSource = computed(
-  () => type.value !== NODE_TYPES.DATE_TIME && type.value !== NODE_TYPES.ADD_COMMENT,
-)
+const hasSource = computed(() => type.value !== NODE_TYPES.ADD_COMMENT)
 
 const isTriggerNode = computed(() => type.value === NODE_TYPES.TRIGGER)
 const isSendMessageNode = computed(() => type.value === NODE_TYPES.SEND_MESSAGE)
@@ -37,7 +35,7 @@ const isDateTimeConnectorNode = computed(() => type.value === NODE_TYPES.CONNECT
 <template>
   <div class="base-node">
     <!-- Incoming -->
-    <Handle v-if="hasTarget" type="target" :position="Position.Top" />
+    <Handle type="target" :position="Position.Top" />
 
     <!-- Our other node -->
     <div class="content space-y-1">
@@ -73,6 +71,6 @@ const isDateTimeConnectorNode = computed(() => type.value === NODE_TYPES.CONNECT
     </div>
 
     <!-- Outgoing -->
-    <Handle v-if="hasSource" type="source" :position="Position.Bottom" />
+    <Handle type="source" :position="Position.Bottom" />
   </div>
 </template>
