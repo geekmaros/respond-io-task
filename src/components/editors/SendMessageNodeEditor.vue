@@ -34,6 +34,7 @@ const messageSchema = z
 const attachments = ref<AttachmentField[]>([])
 const messages = ref<MessageField[]>([])
 const messageErrors = ref<Record<string, string>>({})
+const uploadFiles = ref<File[] | File | null>(null)
 
 const createId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 
@@ -57,6 +58,7 @@ const hydrateAttachments = (node: FlowApiNode | undefined): AttachmentField[] =>
     url: item.url,
     type: item.type,
     size: item.size,
+    previewUrl: item.url,
   }))
 }
 
@@ -122,11 +124,10 @@ const isImageAttachment = (attachment: AttachmentField) => {
   return /\.(png|jpe?g|gif|webp|svg)$/i.test(source)
 }
 
-const handleFileSelect = (event: Event) => {
-  const input = event.target as HTMLInputElement
-  if (!input.files?.length) return
+const handleFileSelect = (files: File[]) => {
+  if (!files.length) return
 
-  const nextAttachments = Array.from(input.files).map((file) => ({
+  const nextAttachments = files.map((file) => ({
     id: createId('att'),
     name: file.name,
     file,
@@ -137,7 +138,6 @@ const handleFileSelect = (event: Event) => {
 
   attachments.value = [...attachments.value, ...nextAttachments]
   emitChange()
-  input.value = ''
 }
 
 const removeAttachment = (attachmentId: string) => {
@@ -172,6 +172,18 @@ const updateMessage = (messageId: string, value: string) => {
 }
 
 const hasAttachments = computed(() => attachments.value.length > 0)
+
+watch(
+  uploadFiles,
+  (value) => {
+    if (!value) return
+    const files = Array.isArray(value) ? value : [value]
+    if (!files.length) return
+    handleFileSelect(files)
+    uploadFiles.value = null
+  },
+  { deep: true },
+)
 </script>
 
 <template>
@@ -179,44 +191,42 @@ const hasAttachments = computed(() => attachments.value.length > 0)
     <section>
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold text-slate-800">Message Content</h3>
-        <button
-          class="rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100"
-          type="button"
-          @click="addMessage"
-        >
-          Add Text
-        </button>
+        <UButton size="xs" variant="soft" color="primary" @click="addMessage">
+          Add Message
+        </UButton>
       </div>
 
       <div
         v-if="messages.length === 0"
         class="mt-3 rounded-md border border-dashed p-4 text-sm text-slate-500"
       >
-        No message content yet. Click “Add Text” to start composing the outgoing message.
+        No message content yet. Click “Add Message” to start composing the outgoing message.
       </div>
 
       <div class="mt-4 space-y-4">
         <div
           v-for="(message, index) in messages"
           :key="message.id"
-          class="rounded-lg border border-slate-200 p-4"
+          class="rounded-lg border border-slate-200 p-2"
         >
           <div class="flex items-center justify-between">
             <label class="text-sm font-medium text-slate-800"> Message {{ index + 1 }} </label>
-            <button
-              class="text-xs font-semibold text-rose-600 hover:text-rose-500"
-              type="button"
+            <UButton
+              icon="lucide:trash-2"
+              size="xs"
+              color="error"
+              variant="outline"
               @click="removeMessage(message.id)"
             >
               Remove
-            </button>
+            </UButton>
           </div>
 
-          <textarea
-            class="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-slate-500 focus:outline-none focus:ring-1 focus:ring-slate-500"
-            rows="3"
-            :value="message.text"
-            @input="updateMessage(message.id, ($event.target as HTMLTextAreaElement).value)"
+          <UTextarea
+            class="mt-2 w-full"
+            :rows="3"
+            :model-value="message.text"
+            @update:model-value="(val: string) => updateMessage(message.id, val)"
           />
           <p v-if="messageErrors[message.id]" class="mt-1 text-xs text-rose-600">
             {{ messageErrors[message.id] }}
@@ -226,14 +236,14 @@ const hasAttachments = computed(() => attachments.value.length > 0)
     </section>
 
     <section>
-      <div class="flex items-center justify-between">
+      <div class="space-y-3">
         <h3 class="text-base font-semibold text-slate-800">Attachments</h3>
-        <label
-          class="cursor-pointer rounded-md border border-slate-300 px-3 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100"
-        >
-          Upload Files
-          <input class="sr-only" multiple type="file" @change="handleFileSelect" />
-        </label>
+        <UFileUpload
+          v-model="uploadFiles"
+          class="w-full"
+          multiple
+          accept="image/*,application/pdf"
+        />
       </div>
 
       <div
@@ -249,14 +259,15 @@ const hasAttachments = computed(() => attachments.value.length > 0)
           :key="attachment.id"
           class="relative overflow-hidden rounded-lg border border-slate-200"
         >
-          <button
-            class="absolute right-2 top-2 rounded-full bg-white/80 p-1 text-xs font-bold text-rose-600 shadow hover:bg-white"
-            type="button"
-            @click="removeAttachment(attachment.id)"
+          <UButton
+            icon="i-heroicons-x-mark"
+            size="2xs"
+            color="rose"
+            variant="soft"
+            class="absolute right-2 top-2"
             aria-label="Remove attachment"
-          >
-            ×
-          </button>
+            @click="removeAttachment(attachment.id)"
+          />
 
           <div class="h-32 w-full bg-slate-100">
             <img
@@ -265,9 +276,11 @@ const hasAttachments = computed(() => attachments.value.length > 0)
               :alt="attachment.name"
               class="size-full object-cover"
             />
+
             <div v-else class="flex size-full items-center justify-center text-sm text-slate-500">
               {{ attachment.type ?? 'File' }}
             </div>
+            <span v-if="attachment.size">· {{ (attachment.size / 1024).toFixed(1) }} KB</span>
           </div>
 
           <div class="border-t border-slate-100 p-3">

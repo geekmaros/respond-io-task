@@ -184,25 +184,26 @@ const handleCloseSlideOver = (value: boolean) => {
       </template>
 
       <template #footer>
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between w-full">
           <UButton
-            color="rose"
-            variant="ghost"
+            color="error"
+            variant="outline"
+            icon="lucide:trash-2"
             @click="handleDeleteNode"
             :disabled="isDeletePending"
           >
             Delete Node
           </UButton>
-          <div class="space-x-2">
+          <div class="ml-auto flex gap-3">
             <UButton
-              variant="ghost"
+              color="warning"
               @click="handleCloseSlideOver(false)"
               :disabled="isDeletePending"
             >
               Cancel
             </UButton>
             <UButton color="primary" @click="handleSaveNode" :disabled="isUpdatePending">
-              Save
+              Update
             </UButton>
           </div>
         </div>
