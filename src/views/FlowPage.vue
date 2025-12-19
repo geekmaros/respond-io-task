@@ -45,7 +45,9 @@ const historyBusy = ref(false)
 const showUndoToast = (title: string, description?: string) => {
   toast.add({
     title,
-    description: description ? `${description} · Tap undo to revert` : 'Tap undo to revert this change.',
+    description: description
+      ? `${description} · Tap undo to revert`
+      : 'Tap undo to revert this change.',
     color: 'primary',
     actions: [
       {
@@ -186,38 +188,6 @@ const handleConfirmDelete = async () => {
   }
 }
 
-// const handleSaveNode = async () => {
-//   if (!selectedRawNode.value) {
-//     handleCloseSlideOver(false)
-//     return
-//   }
-//
-//   if (!pendingNodeChanges.value || nodeValidationState.value[selectedRawNode.value.id]) {
-//     handleCloseSlideOver(false)
-//     return
-//   }
-//
-//   const nextData = {
-//     ...(selectedRawNode.value.data ?? {}),
-//     ...pendingNodeChanges.value,
-//   }
-//
-//   try {
-//     await updateNode({
-//       id: String(selectedRawNode.value.id),
-//       data: {
-//         data: nextData,
-//       },
-//     })
-//     toast.success('Node updated')
-//     pendingNodeChanges.value = null
-//     handleCloseSlideOver(false)
-//   } catch (error) {
-//     console.error(error)
-//     toast.error('Failed to update node')
-//   }
-// }
-
 const handleSaveNode = async () => {
   if (!selectedRawNode.value || !flowData.value) return
   if (nodeValidationState.value[selectedRawNode.value.id]) return
@@ -352,9 +322,7 @@ const removeNodeById = (nodeId: string) => {
 
 const replaceNodeSnapshot = (node: FlowApiNode) => {
   const nodes = flowData.value ?? []
-  flowData.value = nodes.map((current) =>
-    String(current.id) === String(node.id) ? node : current,
-  )
+  flowData.value = nodes.map((current) => (String(current.id) === String(node.id) ? node : current))
 }
 
 const applyHistoryAction = async (action: FlowHistoryAction, direction: 'undo' | 'redo') => {
@@ -433,24 +401,33 @@ const handleRedo = async () => {
 </script>
 
 <template>
-  <section class="h-screen w-full overflow-scroll">
-    <FlowCanvas
-      :nodes="flow.nodes"
-      :edges="flow.edges"
-      :can-undo="canUndo"
-      :can-redo="canRedo"
-      :history-busy="historyBusy"
-      @triggerCreateNodeModal="handleOpenCreateNode"
-      @undo="handleUndo"
-      @redo="handleRedo"
-    />
-
-    <USlideover
-      title="Node Details"
-      description="Modify Node  Details here"
-      v-model:open="flowStore.nodeSlideOverOpen"
-      @update:open="handleCloseSlideOver"
+  <div class="h-screen w-full overflow-hidden">
+    <div
+      v-if="isPending"
+      class="flex h-full w-full flex-col items-center justify-center gap-3 text-slate-600"
     >
+      <span class="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-primary-500" />
+      <p class="text-sm font-medium">Loading flow…</p>
+    </div>
+
+    <section v-else class="h-full w-full overflow-scroll">
+      <FlowCanvas
+        :nodes="flow.nodes"
+        :edges="flow.edges"
+        :can-undo="canUndo"
+        :can-redo="canRedo"
+        :history-busy="historyBusy"
+        @triggerCreateNodeModal="handleOpenCreateNode"
+        @undo="handleUndo"
+        @redo="handleRedo"
+      />
+
+      <USlideover
+        title="Node Details"
+        description="Modify Node  Details here"
+        v-model:open="flowStore.nodeSlideOverOpen"
+        @update:open="handleCloseSlideOver"
+      >
       <template #header>
         <div>
           <div class="flex items-center gap-2">
@@ -600,7 +577,8 @@ const handleRedo = async () => {
         </div>
       </template>
     </UModal>
-  </section>
+    </section>
+  </div>
 </template>
 
 <style scoped></style>
