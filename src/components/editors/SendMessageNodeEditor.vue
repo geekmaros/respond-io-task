@@ -227,6 +227,18 @@ watch(
   },
   { deep: true },
 )
+
+defineExpose({
+  __test: {
+    messages,
+    attachments,
+    addMessage,
+    removeMessage,
+    updateMessage,
+    removeAttachment,
+    handleFileSelect,
+  },
+})
 </script>
 
 <template>
