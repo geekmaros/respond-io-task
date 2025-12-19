@@ -108,6 +108,12 @@ const updateSlot = (day: string, key: 'start' | 'end', value: string) => {
     ),
   }
 }
+
+defineExpose({
+  __test: {
+    businessHours,
+  },
+})
 </script>
 
 <template>
