@@ -2,6 +2,8 @@
 
 Modern Vue 3 + Vite playground that recreates a flow-builder experience similar to respond.io. It renders API payloads as Vue Flow diagrams, provides custom node editors, and now includes undo/redo history with Nuxt UI toasts.
 
+![Flow builder screenshot](src/assets/flow.png)
+
 ## Table of Contents
 
 1. [Stack](#stack)
