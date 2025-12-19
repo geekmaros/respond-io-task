@@ -54,7 +54,7 @@ describe('mapToVueFlow', () => {
     const orphanNode: FlowApiNode = {
       id: 'orphan',
       type: 'sendMessage',
-      parentId: -1,
+      parentId: '-1',
       data: {},
     }
 

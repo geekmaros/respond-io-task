@@ -6,12 +6,14 @@ import NodeCard from '@/components/nodes/NodeCard.vue'
 import { NODE_CONFIG } from '@/features/flow/nodeConfig.ts'
 import { humanizeCamelCase, truncate } from '@/utils/string.ts'
 
+import type { EdgeRole } from '@/features/flow/edgeSemantics.ts'
+
 const props = defineProps<{
   data: {
     nodeType: string
     raw: any
     label?: string
-    tone?: string
+    tone?: EdgeRole
   }
 }>()
 

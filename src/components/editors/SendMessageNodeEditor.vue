@@ -18,6 +18,27 @@ type AttachmentField = {
   previewUrl?: string
 }
 
+type RawAttachment = {
+  id?: string
+  name?: string
+  url?: string
+  attachment?: string
+  type?: string
+  mimeType?: string
+  size?: number
+}
+
+type RawPayloadItem = {
+  id?: string
+  type?: string
+  text?: string
+  name?: string
+  attachment?: string
+  url?: string
+  mimeType?: string
+  size?: number
+}
+
 const props = defineProps<{
   node: FlowApiNode
 }>()
@@ -35,7 +56,7 @@ const messageSchema = z
 const attachments = ref<AttachmentField[]>([])
 const messages = ref<MessageField[]>([])
 const messageErrors = ref<Record<string, string>>({})
-const uploadFiles = ref<File[] | File | null>(null)
+const uploadFiles = ref<File[] | null>(null)
 
 const createId = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`
 
@@ -44,8 +65,8 @@ const hydrateMessages = (node: FlowApiNode | undefined): MessageField[] => {
   if (!Array.isArray(payload)) return []
 
   return payload
-    .filter((item) => !item.type || item.type === 'text')
-    .map((item, index) => ({
+    .filter((item: RawPayloadItem) => !item.type || item.type === 'text')
+    .map((item: RawPayloadItem, index) => ({
       id: item.id ?? createId(`msg-${index}`),
       text: typeof item.text === 'string' ? item.text : '',
     }))
@@ -53,11 +74,11 @@ const hydrateMessages = (node: FlowApiNode | undefined): MessageField[] => {
 
 const hydrateAttachments = (node: FlowApiNode | undefined): AttachmentField[] => {
   const payload = node?.data?.payload ?? []
-  const rawAttachments = node?.data?.attachments ?? []
+  const rawAttachments = (node?.data?.attachments ?? []) as RawAttachment[]
   const inline = Array.isArray(payload)
     ? payload
-        .filter((item) => item.type === 'attachment')
-        .map((item, index) => ({
+        .filter((item: RawPayloadItem) => item.type === 'attachment')
+        .map((item: RawPayloadItem, index) => ({
           id: item.id ?? createId(`inline-att-${index}`),
           name: item.name ?? `Attachment ${index + 1}`,
           url: item.attachment ?? item.url,
@@ -69,7 +90,7 @@ const hydrateAttachments = (node: FlowApiNode | undefined): AttachmentField[] =>
 
   return [
     ...inline,
-    ...rawAttachments.map((item, index) => ({
+    ...rawAttachments.map((item: RawAttachment, index: number) => ({
       id: item.id ?? createId(`att-${index}`),
       name: item.name ?? `Attachment ${index + 1}`,
       url: item.url ?? item.attachment,
@@ -219,10 +240,8 @@ watch(
 watch(
   uploadFiles,
   async (value) => {
-    if (!value) return
-    const files = Array.isArray(value) ? value : [value]
-    if (!files.length) return
-    await handleFileSelect(files)
+    if (!value?.length) return
+    await handleFileSelect(value)
     uploadFiles.value = null
   },
   { deep: true },
